@@ -1,0 +1,13 @@
+<div class="panel-heading availability-heading">
+    <div><h2>Доступность</h2><p>{{ day|date:"j E Y" }}</p></div>
+    <span class="legend-item busy">Занято</span>
+</div>
+{% include 'booking/_timeline.html' %}
+{% if availability.segments %}
+<p class="busy-list"><strong>Занято</strong> {% for slot in availability.segments %}{{ slot.start|time:'H:i' }}–{{ slot.end|time:'H:i' }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+{% endif %}
+<div class="free-slots">
+    {% if availability.free %}<h3>Свободные интервалы</h3>
+    <div class="slot-list">{% for start, end in availability.free %}<a class="slot" href="{{ form_url }}?date={{ day|date:'Y-m-d' }}&amp;starts_at={{ start|time:'H:i' }}&amp;ends_at={{ end|time:'H:i' }}#booking-form" data-start="{{ start|time:'H:i' }}" data-end="{{ end|time:'H:i' }}">{{ start|time:'H:i' }}–{{ end|time:'H:i' }}</a>{% endfor %}</div>
+    {% else %}<p>Помещение занято весь день. Выберите другую дату.</p>{% endif %}
+</div>

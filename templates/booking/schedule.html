@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}Расписание — Campus Space{% endblock %}
+{% block content %}
+<div class="page-heading">
+    <h1>Расписание</h1>
+    <p>Занятость помещений по дням. Время указано по Москве.</p>
+</div>
+<section class="panel schedule-panel" aria-label="Расписание помещений">
+    <div class="schedule-top">
+        <form method="get" class="schedule-picker" aria-label="Дата расписания">
+            {% if previous_day %}<a class="button outline icon-button" href="?date={{ previous_day|date:'Y-m-d' }}" aria-label="Предыдущий день"><svg class="icon" aria-hidden="true"><use href="#i-chevron-left"/></svg></a>{% endif %}
+            {% include 'booking/_field.html' with field=form.date %}
+            {% if next_day %}<a class="button outline icon-button" href="?date={{ next_day|date:'Y-m-d' }}" aria-label="Следующий день"><svg class="icon" aria-hidden="true"><use href="#i-chevron-right"/></svg></a>{% endif %}
+            <button class="button primary" type="submit">Показать</button>
+        </form>
+        <div class="legend" aria-label="Обозначения"><span class="legend-item">Свободно</span><span class="legend-item busy">Занято</span></div>
+    </div>
+    {% if selected_day %}
+    <h2 class="schedule-date">{{ selected_day|date:'j E Y' }}</h2>
+    <div class="schedule-rows">
+        {% for room, availability in rows %}
+        <article class="schedule-row">
+            <div class="schedule-room"><h3>{{ room.name }}</h3><p>{{ room.location }}</p></div>
+            <div class="schedule-timeline">
+                {% include 'booking/_timeline.html' %}
+                <p class="timeline-description">{% if availability.segments %}Занято: {% for slot in availability.segments %}{{ slot.start|time:'H:i' }}–{{ slot.end|time:'H:i' }}{% if not forloop.last %}, {% endif %}{% endfor %}{% else %}Свободно 09:00–18:00{% endif %}</p>
+            </div>
+            <a class="button outline" href="{% url 'room' room.slug %}?date={{ selected_day|date:'Y-m-d' }}" aria-label="Забронировать: {{ room.name }}">Выбрать <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        </article>
+        {% empty %}<p class="timeline-description">В каталоге пока нет помещений.</p>{% endfor %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,6 @@
+<div class="timeline">
+    <div class="timeline-scale" aria-hidden="true"><span>09:00</span><span>12:00</span><span>15:00</span><span>18:00</span></div>
+    <div class="timeline-track" aria-hidden="true">
+        {% for slot in availability.segments %}<span class="busy-segment" style="--offset:{{ slot.offset }}%;--width:{{ slot.width }}%" title="Занято {{ slot.start|time:'H:i' }}–{{ slot.end|time:'H:i' }}"></span>{% endfor %}
+    </div>
+</div>

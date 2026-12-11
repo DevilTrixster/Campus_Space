@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block content %}
+<section class="hero" aria-labelledby="hero-title">
+    <img class="hero-photo" src="{% static 'campus/images/lounge.webp' %}" alt="" fetchpriority="high">
+    <div class="hero-copy">
+        <h1 id="hero-title">Место для<br>ваших <em>идей.</em></h1>
+        <p>Найдите свободное пространство в кампусе и&nbsp;забронируйте его для учёбы, встреч или работы в&nbsp;команде.</p>
+        <a class="button primary" href="#spaces">Выбрать помещение <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    </div>
+</section>
+
+<section class="catalog" id="spaces" aria-labelledby="catalog-title">
+    <div class="section-heading">
+        <div>
+            <h2 id="catalog-title">Помещения кампуса</h2>
+            {% if selected_day %}<p>Доступность на {{ selected_day|date:"j E Y" }}{% if interval_selected %} · {{ form.cleaned_data.starts_at|time:"H:i" }}–{{ form.cleaned_data.ends_at|time:"H:i" }}{% endif %}</p>{% endif %}
+        </div>
+        <a class="text-link schedule-link" href="{% url 'schedule' %}{% if selected_day %}?date={{ selected_day|date:'Y-m-d' }}{% endif %}"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> Расписание <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    </div>
+    <form class="filter-panel" method="get" action="{% url 'catalog' %}#results" aria-label="Фильтры помещений">
+        {% if selected_kind %}<input type="hidden" name="kind" value="{{ selected_kind }}">{% endif %}
+        {% include 'booking/_field.html' with field=form.q class_name='filter-search' icon='search' %}
+        {% include 'booking/_field.html' with field=form.date class_name='filter-date' %}
+        <div class="filter-times">
+            {% include 'booking/_field.html' with field=form.starts_at %}
+            {% include 'booking/_field.html' with field=form.ends_at %}
+        </div>
+        {% include 'booking/_field.html' with field=form.capacity class_name='filter-select' %}
+        {% include 'booking/_field.html' with field=form.equipment class_name='filter-select' %}
+        <button class="button primary search-button" type="submit"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg> Найти</button>
+    </form>
+
+    <div class="catalog-toolbar" id="results">
+        <nav class="chips" aria-label="Тип помещения">
+            <a class="chip{% if not selected_kind %} selected{% endif %}" href="{% querystring kind=None %}#results" {% if not selected_kind %}aria-current="true"{% endif %}>Все помещения</a>
+            {% for value, label in kinds %}
+            <a class="chip{% if value == selected_kind %} selected{% endif %}" href="{% querystring kind=value %}#results" {% if value == selected_kind %}aria-current="true"{% endif %}>{{ label }}</a>
+            {% endfor %}
+        </nav>
+        {% if not form.errors %}<span class="result-count">Найдено: <strong>{{ rooms|length }}</strong></span>{% endif %}
+    </div>
+    {% if rooms %}
+    <div class="room-grid">
+        {% for room in rooms %}
+        <article class="room-card">
+            <a class="card-media" href="{% url 'room' room.slug %}?{{ selection_query }}" aria-label="Открыть помещение: {{ room.name }}">
+                <img src="{% static room.image_path %}" alt="" width="508" height="508" {% if forloop.counter > 3 %}loading="lazy"{% endif %}>
+                {% if interval_selected %}<span class="status open">Свободно в это время</span>
+                {% elif room.has_bookings %}<span class="status partial">Есть брони</span>
+                {% else %}<span class="status open">Свободно весь день</span>{% endif %}
+            </a>
+            <div class="card-body">
+                <h3><a href="{% url 'room' room.slug %}?{{ selection_query }}">{{ room.name }}</a></h3>
+                <p class="room-location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> {{ room.location }}</p>
+                <div class="room-properties">
+                    <span class="equipment"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>{{ room.capacity }} чел.</span>
+                    {% include 'booking/_equipment.html' %}
+                </div>
+                <a class="button outline card-action" href="{% url 'room' room.slug %}?{{ selection_query }}" aria-label="Забронировать: {{ room.name }}">Забронировать <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% elif suggestions %}
+    <section class="panel suggestion-panel" aria-labelledby="suggestions-title">
+        <div class="panel-heading suggestion-heading">
+            <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg></span>
+            <div><h3 id="suggestions-title">Ближайшие свободные окна</h3><p>На {{ form.cleaned_data.starts_at|time:"H:i" }}–{{ form.cleaned_data.ends_at|time:"H:i" }} совпадений нет. Эти варианты подходят по фильтрам и сохраняют длительность встречи.</p></div>
+        </div>
+        <ul class="suggestion-list">
+            {% for room, start, end, query in suggestions %}
+            <li><a class="suggestion-card" href="{% url 'room' room.slug %}?{{ query }}#booking-form">
+                <span class="suggestion-time">{{ start|time:"H:i" }}–{{ end|time:"H:i" }}</span>
+                <strong>{{ room.name }}</strong>
+                <span class="room-location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg>{{ room.location }}</span>
+                <svg class="icon suggestion-arrow" aria-hidden="true"><use href="#i-arrow-right"/></svg>
+            </a></li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% elif form.errors %}
+    <div class="empty-state"><span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg></span><h3>Проверьте параметры поиска</h3><p>Исправьте отмеченные поля и повторите поиск.</p></div>
+    {% else %}
+    <div class="empty-state"><span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></span><h3>Подходящих помещений нет</h3><p>Попробуйте выбрать другой интервал или убрать часть фильтров.</p><a class="button outline" href="{% url 'catalog' %}{% if selected_day %}?date={{ selected_day|date:'Y-m-d' }}{% endif %}#results">Сбросить фильтры</a></div>
+    {% endif %}
+</section>
+{% endblock %}

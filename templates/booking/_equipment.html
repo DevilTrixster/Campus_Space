@@ -1,0 +1,3 @@
+{% for item in room.equipment.all %}
+<span class="equipment"><svg class="icon" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>{{ item.name }}</span>
+{% endfor %}

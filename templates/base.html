@@ -1,0 +1,48 @@
+{% load static %}
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f8f6">
+    <meta name="description" content="Поиск и бронирование помещений кампуса СмолГУ.">
+    <title>{% block title %}Campus Space — помещения кампуса{% endblock %}</title>
+    <link rel="icon" href="{% static 'campus/favicon.svg' %}" type="image/svg+xml">
+    <link rel="stylesheet" href="{% static 'campus/site.css' %}">
+    <script defer src="{% static 'campus/site.js' %}"></script>
+</head>
+<body>
+    {% include 'booking/_icons.html' %}
+    <a class="skip-link" href="#content">Перейти к содержимому</a>
+    <header class="topbar">
+        <div class="shell topbar-inner">
+            <a class="brand" href="{% url 'catalog' %}" aria-label="Campus Space, каталог помещений">
+                <span class="brand-mark"><svg class="icon" aria-hidden="true"><use href="#i-logo"/></svg></span>
+                <span>Campus<span class="brand-accent"> Space</span></span>
+            </a>
+            <nav class="main-nav" aria-label="Основная навигация">
+                {% with page=request.resolver_match.url_name %}
+                <a href="{% url 'catalog' %}" {% if page == 'catalog' %}aria-current="page"{% elif page == 'room' %}aria-current="true"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-grid"/></svg> Помещения</a>
+                <a href="{% url 'schedule' %}" {% if page == 'schedule' %}aria-current="page"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> Расписание</a>
+                <a href="{% url 'my_bookings' %}" {% if page == 'my_bookings' %}aria-current="page"{% elif page == 'reschedule_booking' %}aria-current="true"{% endif %}><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg> Мои брони</a>
+                {% endwith %}
+            </nav>
+            <span class="campus-name"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> Кампус СмолГУ</span>
+        </div>
+    </header>
+    <main id="content" class="shell site-main" tabindex="-1">
+        {% if messages %}
+        <div class="notifications" role="status">
+            {% for message in messages %}<p><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>{{ message }}</p>{% endfor %}
+        </div>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+    <footer class="site-footer">
+        <div class="shell footer-inner">
+            <span class="footer-brand">Campus Space <span>·</span> Кампус СмолГУ</span>
+            <span class="footer-hours"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg> Ежедневно 09:00–18:00 МСК</span>
+        </div>
+    </footer>
+</body>
+</html>

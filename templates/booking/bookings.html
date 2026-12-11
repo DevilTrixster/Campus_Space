@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}Мои брони — Campus Space{% endblock %}
+{% block content %}
+<div class="page-heading bookings-heading">
+    <div><h1>Мои брони</h1><p>Здесь собраны бронирования, созданные в этом браузере.</p></div>
+    <a href="{% url 'catalog' %}#spaces" class="button primary">Новая бронь <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+</div>
+<nav class="chips booking-tabs" aria-label="Статус брони">
+    <a class="chip{% if not cancelled %} selected{% endif %}" href="{% url 'my_bookings' %}" {% if not cancelled %}aria-current="true"{% endif %}>Активные</a>
+    <a class="chip{% if cancelled %} selected{% endif %}" href="{% url 'my_bookings' %}?status=cancelled" {% if cancelled %}aria-current="true"{% endif %}>Отменённые</a>
+</nav>
+<div class="booking-list">
+    {% for booking in bookings %}
+    <article class="panel booking-row">
+        <img src="{% static booking.room.image_path %}" alt="" width="136" height="108">
+        <div class="booking-summary">
+            <div class="booking-row-heading"><h2>{{ booking.room.name }}</h2>{% if cancelled %}<span class="status archived">Отменена</span>{% else %}<span class="status open">Активна</span>{% endif %}</div>
+            <p class="room-location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> {{ booking.room.location }}</p>
+            <p class="booking-contact"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg> {{ booking.display_name }}</p>
+            {% if booking.phone_number %}
+            <p class="booking-contact"><svg class="icon" aria-hidden="true"><use href="#i-phone"/></svg> <a class="text-link" href="tel:{{ booking.phone_number }}" aria-label="Позвонить по номеру {{ booking.phone_number }}">{{ booking.phone_number }}</a></p>
+            {% endif %}
+        </div>
+        <div class="booking-date"><span><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>{{ booking.date|date:'j E Y' }}</span><span><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>{{ booking.starts_at|time:'H:i' }}–{{ booking.ends_at|time:'H:i' }}</span></div>
+        {% if not cancelled %}
+        <div class="booking-actions">
+            <a class="button outline" href="{% url 'reschedule_booking' booking.pk %}">Перенести</a>
+            <a class="button outline" href="{% url 'booking_calendar' booking.pk %}" download><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg> В календарь</a>
+            <form class="cancel-form" method="post" action="{% url 'cancel_booking' booking.pk %}" data-cancel="{{ booking.room.name }} · {{ booking.date|date:'d.m.Y' }} · {{ booking.starts_at|time:'H:i' }}–{{ booking.ends_at|time:'H:i' }}">
+                {% csrf_token %}<button type="submit" class="button danger">Отменить бронь</button>
+            </form>
+        </div>
+        {% else %}
+        <a class="button outline" href="{% url 'room' booking.room.slug %}?date={{ booking.date|date:'Y-m-d' }}&amp;starts_at={{ booking.starts_at|time:'H:i' }}&amp;ends_at={{ booking.ends_at|time:'H:i' }}">Забронировать снова <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        {% endif %}
+    </article>
+    {% empty %}
+    <div class="empty-state"><span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg></span>
+        {% if cancelled %}<h2>Нет отменённых броней</h2>
+        {% else %}<h2>Нет активных броней</h2><p>Выберите помещение и забронируйте удобное время.</p><a class="button outline" href="{% url 'catalog' %}#spaces">К помещениям</a>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+<dialog id="cancel-dialog" aria-labelledby="cancel-title">
+    <h2 id="cancel-title">Отменить бронь?</h2>
+    <p id="cancel-description"></p>
+    <p>После отмены это время снова станет доступно.</p>
+    <form method="dialog" class="dialog-actions">
+        <button value="keep" class="button outline" autofocus>Оставить бронь</button>
+        <button value="cancel" class="button danger-solid">Отменить бронь</button>
+    </form>
+</dialog>
+{% endblock %}

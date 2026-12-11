@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% load static %}
+{% block title %}{% if moving_booking %}Перенос брони · {% endif %}{{ room.name }} — Campus Space{% endblock %}
+{% block content %}
+{% if moving_booking %}
+<a href="{% url 'my_bookings' %}" class="text-link back-link"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg> К моим броням</a>
+{% else %}
+<a href="{% url 'catalog' %}?date={{ day|date:'Y-m-d' }}#results" class="text-link back-link"><svg class="icon" aria-hidden="true"><use href="#i-arrow-left"/></svg> К помещениям</a>
+{% endif %}
+<div class="page-heading room-heading">
+    <h1>{% if moving_booking %}Перенос брони{% else %}{{ room.name }}{% endif %}</h1>
+    {% if moving_booking %}<p class="moving-room">{{ room.name }}</p>{% endif %}
+    <p class="room-location"><svg class="icon" aria-hidden="true"><use href="#i-pin"/></svg> {{ room.location }}</p>
+</div>
+<div class="detail-layout">
+    <div class="detail-content">
+        <div class="panel detail-info">
+            <img class="detail-photo" src="{% static room.image_path %}" alt="" width="508" height="508" fetchpriority="high">
+            <div class="detail-description">
+                {% if room.description %}<p>{{ room.description }}</p>{% endif %}
+                <div class="room-properties"><span class="equipment"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>{{ room.capacity }} чел.</span>{% include 'booking/_equipment.html' %}</div>
+            </div>
+        </div>
+        <section class="panel availability-panel" id="availability" aria-label="Доступность помещения" aria-live="polite" data-url="{{ availability_url }}">
+            {% include 'booking/_availability.html' %}
+        </section>
+        <p class="availability-message" id="availability-message" role="status" hidden></p>
+    </div>
+    <section class="panel booking-panel" aria-labelledby="booking-title">
+        <div class="panel-heading"><div><h2 id="booking-title">{% if moving_booking %}Новое время{% else %}Забронировать{% endif %}</h2><p>Часы работы 09:00–18:00 МСК</p></div><span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg></span></div>
+        {% if moving_booking %}
+        <p class="current-booking"><strong>Текущая бронь</strong><span>{{ moving_booking.date|date:"j E Y" }} · {{ moving_booking.starts_at|time:"H:i" }}–{{ moving_booking.ends_at|time:"H:i" }}</span></p>
+        {% endif %}
+        <form method="post" action="{{ form_url }}" id="booking-form">
+            {% csrf_token %}
+            {% if moving_booking %}<input type="hidden" name="original_interval" value="{{ original_interval }}">{% endif %}
+            {% if form.non_field_errors %}<div class="form-alert" role="alert"><svg class="icon" aria-hidden="true"><use href="#i-alert"/></svg>{{ form.non_field_errors }}</div>{% endif %}
+            {% include 'booking/_field.html' with field=form.date %}
+            <div class="two-fields">{% include 'booking/_field.html' with field=form.starts_at %}{% include 'booking/_field.html' with field=form.ends_at %}</div>
+            {% if not moving_booking %}
+                {% include 'booking/_field.html' with field=form.display_name %}
+                {% include 'booking/_field.html' with field=form.phone_number icon='phone' %}
+            {% endif %}
+            <button type="submit" class="button primary full-button">{% if moving_booking %}Подтвердить перенос{% else %}Подтвердить бронь{% endif %} <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+        </form>
+        <p class="booking-hint">{% if moving_booking %}Новый интервал заменит текущий после успешной проверки.{% else %}Бронь появится в разделе «Мои брони» в этом браузере.{% endif %}</p>
+    </section>
+</div>
+{% endblock %}
